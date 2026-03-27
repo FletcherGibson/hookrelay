@@ -1,0 +1,19 @@
+version: 1
+env: {}
+
+validation:
+  checks:
+    - id: fmt
+      title: gofmt
+      kind: cmd
+      run: test -z "$(gofmt -l cmd internal)"
+
+    - id: test
+      title: go test
+      kind: cmd
+      run: go test ./...
+
+    - id: build
+      title: go build
+      kind: cmd
+      run: go build ./cmd/hookrelay

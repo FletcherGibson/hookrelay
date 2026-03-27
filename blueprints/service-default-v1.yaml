@@ -1,0 +1,29 @@
+version: 1
+name: service-default-v1
+start: verify
+nodes:
+  verify:
+    type: check
+    on_success: build
+    on_fail: blocked_verify
+  build:
+    type: cmd
+    run: go build ./cmd/hookrelay
+    on_success: passed
+    on_fail: blocked_build
+terminals:
+  passed:
+    decision: PASS
+    reason_code: service_checks_passed
+    reason_text: validation and build passed
+    next_action: continue with the next backend feature
+  blocked_verify:
+    decision: BLOCK
+    reason_code: validation_failed
+    reason_text: deterministic validation failed
+    next_action: fix formatting, tests, or validation checks before proceeding
+  blocked_build:
+    decision: BLOCK
+    reason_code: build_failed
+    reason_text: the service did not build successfully
+    next_action: inspect the build failure, fix the code, and rerun the blueprint

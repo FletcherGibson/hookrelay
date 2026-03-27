@@ -1,0 +1,70 @@
+version: 1
+name: feature-change-v1
+start: implement
+hydration:
+  inputs:
+    - name: change_request
+      required: true
+    - name: prd
+    - name: acceptance_criteria
+    - name: constraints
+
+nodes:
+  implement:
+    type: agent
+    prompt: |
+      Implement the requested change for the Hookrelay service.
+
+      Priorities:
+      - keep the service small and production-minded
+      - preserve the current API unless the request requires a change
+      - keep deterministic validation green
+
+      Use the provided inputs when present:
+      - change_request
+      - prd
+      - acceptance_criteria
+      - constraints
+    on_success: verify
+    on_fail: blocked_implement
+  verify:
+    type: check
+    on_success: build
+    on_fail: blocked_verify
+  build:
+    type: cmd
+    run: go build ./cmd/hookrelay
+    on_success: review
+    on_fail: blocked_build
+  review:
+    type: approve
+    prompt: |
+      Review whether the requested Hookrelay change is complete, coherent, and safe.
+    on_success: passed
+    on_fail: blocked_review
+terminals:
+  passed:
+    decision: PASS
+    reason_code: change_accepted
+    reason_text: implementation, validation, build, and review all passed
+    next_action: merge or continue to the next feature
+  blocked_implement:
+    decision: BLOCK
+    reason_code: implement_failed
+    reason_text: the implementation step failed
+    next_action: inspect the agent step and rerun with a corrected prompt or runner
+  blocked_verify:
+    decision: BLOCK
+    reason_code: validation_failed
+    reason_text: deterministic validation failed
+    next_action: fix the underlying regressions and rerun the blueprint
+  blocked_build:
+    decision: BLOCK
+    reason_code: build_failed
+    reason_text: the service did not build after the change
+    next_action: fix the build failure before proceeding
+  blocked_review:
+    decision: BLOCK
+    reason_code: review_rejected
+    reason_text: the review step rejected the result
+    next_action: refine the implementation and rerun the blueprint
